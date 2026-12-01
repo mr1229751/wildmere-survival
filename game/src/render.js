@@ -339,6 +339,82 @@ function drawStructure(ctx, s, t) {
       ctx.beginPath(); ctx.arc(nx, ny, 1.7, 0, Math.PI * 2); ctx.fill();
     }
   } else if (s.type === 'beacon') {
+    const dep = s.dep || null; // structures raised before the deposit system count as complete
+    const frac = dep ? (dep.wood + dep.stone + dep.glow) / 53 : 1;
+    if (frac < 1) { ctx.save(); ctx.scale(1.32, 1.32); drawBeaconConstruction(ctx, dep, frac, t); ctx.restore(); }
+    else drawBeaconComplete(ctx, s, t);
+  }
+  ctx.restore();
+}
+
+/**
+ * The beacon going up, drawn from what has actually been deposited: a stone base that grows
+ * with the stone banked, a log pile that grows with the wood, a frame that rises with the
+ * total, scaffold once the work is well begun, and the glowshard socket waiting at the top.
+ */
+function drawBeaconConstruction(ctx, dep, frac, t) {
+  const d = dep || { wood: 0, stone: 0, glow: 0 };
+  // Stone base: grey boulders heaped in a rough mound, more as stone is deposited.
+  const stones = Math.round((d.stone / 20) * 8);
+  ctx.fillStyle = '#8f9299';
+  for (let i = 0; i < stones; i += 1) {
+    const a = (i / Math.max(1, stones)) * Math.PI - Math.PI;
+    const bx = Math.cos(a) * 20;
+    const by = 6 + Math.sin(a) * 5 - Math.floor(i / 4) * 7;
+    ctx.beginPath(); ctx.arc(bx, by, 6.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#a6adb9';
+  ctx.beginPath(); ctx.ellipse(0, 7, 26, 6, 0, 0, Math.PI * 2); ctx.fill();
+  // The deposited log pile beside the site: the wood the survivor has hauled up the hill.
+  const logs = Math.round((d.wood / 30) * 5);
+  for (let i = 0; i < logs; i += 1) {
+    const ly = 8 - Math.floor(i / 2) * 7;
+    const lx = 44 + (i % 2) * 4;
+    ctx.fillStyle = i % 2 ? '#8a6b42' : '#7a5a36';
+    ctx.beginPath(); ctx.ellipse(lx, ly, 15, 4.6, 0.12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#c9a05e';
+    ctx.beginPath(); ctx.ellipse(lx + 13, ly - 1, 3.4, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // The frame rises with the whole deposit: two legs and a crossbar, taller every trip.
+  const h = 16 + frac * 36;
+  const spread = 26 - frac * 8;
+  ctx.strokeStyle = '#7a5a36'; ctx.lineWidth = 6.5; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-spread, 8); ctx.lineTo(-5, -h);
+  ctx.moveTo(spread, 8); ctx.lineTo(5, -h);
+  ctx.moveTo(-spread * 0.62, -h * 0.52); ctx.lineTo(spread * 0.62, -h * 0.52);
+  ctx.stroke();
+  // Scaffold once the work is well begun: a pole, a plank to stand on, a diagonal brace.
+  if (frac >= 0.4) {
+    ctx.strokeStyle = '#a87f4e'; ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(30, 10); ctx.lineTo(30, -h - 12);
+    ctx.moveTo(-spread * 0.62, -h * 0.52); ctx.lineTo(31, -h * 0.52);
+    ctx.moveTo(30, 6); ctx.lineTo(8, -h * 0.45);
+    ctx.stroke();
+    ctx.fillStyle = '#bb9059';
+    ctx.fillRect(-spread * 0.62, -h * 0.52 - 4, spread * 0.62 + 31, 4);
+  }
+  // The socket at the top: an iron bowl on a short post, its glowshards banked one by one.
+  ctx.fillStyle = '#5d4525';
+  ellipse(ctx, 0, -h - 4, 15, 5); ctx.fill();
+  ctx.fillStyle = '#3c3f45';
+  ctx.beginPath(); ctx.arc(0, -h - 6, 9, Math.PI, 0); ctx.fill();
+  if (d.glow > 0) {
+    ctx.fillStyle = '#7ee2ff';
+    for (let i = 0; i < d.glow; i += 1) {
+      ctx.beginPath(); ctx.arc(-5 + i * 5, -h - 7, 2.8, 0, Math.PI * 2); ctx.fill();
+    }
+  } else {
+    // The empty socket breathes faintly, asking for its glowshards.
+    ctx.strokeStyle = `rgba(126,226,255,${0.35 + Math.sin(t * 2.4) * 0.2})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(0, -h - 6, 9, Math.PI, 0); ctx.stroke();
+  }
+}
+
+/** The finished beacon: tripod, bowl, and — once lit — the beam the ships cannot miss. */
+function drawBeaconComplete(ctx, s, t) {
     ctx.strokeStyle = '#7a5a36'; ctx.lineWidth = 7; ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(-24, 8); ctx.lineTo(-7, -44);
@@ -371,8 +447,6 @@ function drawStructure(ctx, s, t) {
       ctx.fillStyle = '#7ee2ff';
       ctx.beginPath(); ctx.arc(0, -52, 3.4, 0, Math.PI * 2); ctx.fill(); // one unlit glowshard waits in the bowl
     }
-  }
-  ctx.restore();
 }
 
 function drawCreature(ctx, c, t, darkness) {
@@ -425,12 +499,22 @@ function drawCreature(ctx, c, t, darkness) {
     for (const lx of [-10, 9]) {
       ctx.beginPath(); ctx.moveTo(lx, 2); ctx.lineTo(lx + Math.sin(c.walk + lx) * 3, 9); ctx.stroke();
     }
+    if (darkness > 0.2) {
+      // Moonlight catches the wolf's back: a cool rim so the shape reads against the dark
+      // ground long before it reaches the firelight.
+      ctx.strokeStyle = 'rgba(168,198,255,0.75)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(0, -5, 18, 9.6, 0, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(14 * flip, -8, 8.6, 6.8, 0, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    }
     // Amber eyes that shine out of the dark — the night shot's whole threat in two dots.
-    ctx.fillStyle = darkness > 0.25 ? '#ffcf4d' : '#2c2c20';
-    ctx.beginPath(); ctx.arc(15.5 * flip, -9.5, 2.4, 0, Math.PI * 2); ctx.fill();
-    if (darkness > 0.25) {
-      ctx.fillStyle = 'rgba(255,207,77,0.5)';
-      ctx.beginPath(); ctx.arc(15.5 * flip, -9.5, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = darkness > 0.15 ? '#ffd75e' : '#2c2c20';
+    ctx.beginPath(); ctx.arc(15.5 * flip, -9.5, 3, 0, Math.PI * 2); ctx.fill();
+    if (darkness > 0.15) {
+      ctx.fillStyle = 'rgba(255,207,77,0.7)';
+      ctx.beginPath(); ctx.arc(15.5 * flip, -9.5, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,215,94,0.95)';
+      ctx.beginPath(); ctx.arc(10.5 * flip, -10.5, 2.4, 0, Math.PI * 2); ctx.fill();
     }
   }
   if (c.flash > 0) {
@@ -568,7 +652,9 @@ function drawGhost(g, ctx) {
   ctx.restore();
 }
 
-/** Night itself: a dark veil with holes punched where firelight lives, plus stars and the moon. */
+/** Night itself: a dark veil with holes punched where firelight lives, plus stars, a blue
+ * moonlight tint and the slow shadows of clouds crossing the moon. There is no moon disc:
+ * in a top-down world the moon is a light, not an object. */
 function drawLighting(g, ctx) {
   const { w: W, h: H } = g.view;
   const dark = g.survival.darkness;
@@ -581,12 +667,6 @@ function drawLighting(g, ctx) {
       ctx.globalAlpha = dark * (0.55 + 0.45 * Math.sin(t * 1.7 + s.tw));
       ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.globalAlpha = dark;
-    ctx.fillStyle = '#e9edf7';
-    ctx.beginPath(); ctx.arc(W - 330, 76, 25, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(190,198,220,0.5)';
-    ctx.beginPath(); ctx.arc(W - 339, 69, 5.5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(W - 321, 84, 4, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
   if (dark <= 0.02 && !beaconStructure(g)?.lit) return;
@@ -621,6 +701,27 @@ function drawLighting(g, ctx) {
   hole(g.player.x - cam.x, g.player.y - cam.y, 56, 0.35); // you can always just see yourself
   lc.globalCompositeOperation = 'source-over';
   ctx.drawImage(lightCanvas, 0, 0);
+  if (dark > 0.02) {
+    // Moonlight itself: a cool blue wash over everything the fires do not warm.
+    ctx.fillStyle = `rgba(86,116,214,${0.07 * dark})`;
+    ctx.fillRect(0, 0, W, H);
+    // Cloud shadows: three broad, soft ellipses drifting slowly across the whole scene.
+    ctx.save();
+    for (let i = 0; i < 3; i += 1) {
+      const shx = ((i * 560 + t * 17) % (W + 720)) - 360;
+      const shy = 130 + i * 235;
+      ctx.save();
+      ctx.translate(shx, shy);
+      ctx.scale(1, 0.36);
+      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 320);
+      grad.addColorStop(0, `rgba(3,5,18,${0.34 * dark})`);
+      grad.addColorStop(1, 'rgba(3,5,18,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(0, 0, 320, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
   // Warm tint inside firelight.
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';

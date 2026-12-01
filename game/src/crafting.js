@@ -1,6 +1,8 @@
 // crafting.js — the recipes that turn gathered junk into survival: fire, light, walls, traps,
-// a spear, and the Signal Beacon itself. The panel pauses the world; every cost is a choice —
-// wood spent on a wall is wood the beacon will not get.
+// and a spear. The panel pauses the world; every cost is a choice — wood spent on a wall is
+// wood the beacon will not get. The Signal Beacon itself is NOT crafted here: it is built by
+// depositing its materials at the high point (building.js), and its row says so, showing what
+// has been banked so far.
 import { ITEM_NAMES } from './gathering.js';
 
 export const RECIPES = [
@@ -9,7 +11,7 @@ export const RECIPES = [
   { id: 'wall', name: 'Wooden Wall', cost: { wood: 4 }, kind: 'place', blurb: 'Solid timber. Blocks charging boars and hunting wolves.' },
   { id: 'trap', name: 'Spike Trap', cost: { wood: 3, stone: 2 }, kind: 'place', blurb: 'Sharpened stakes that wound anything that crosses them.' },
   { id: 'spear', name: 'Spear', cost: { wood: 2, stone: 2 }, kind: 'equip', blurb: 'The real weapon: triple damage against creatures.' },
-  { id: 'beacon', name: 'Signal Beacon', cost: { wood: 30, stone: 20, glow: 3 }, kind: 'place', blurb: 'Build it on the high point, light it at night, go home.' },
+  { id: 'beacon', name: 'Signal Beacon', cost: { wood: 30, stone: 20, glow: 3 }, kind: 'site', blurb: 'Not crafted here: carry materials to the high point and press E to deposit them.' },
 ];
 
 export function recipeById(id) {
@@ -32,6 +34,12 @@ export function costText(recipe) {
 
 /** Craft one recipe: pay the cost, then equip it or store it ready to place with B. */
 export function craft(g, recipe) {
+  if (recipe.kind === 'site') {
+    // The beacon row never takes payment: it points the survivor at the high point instead.
+    const d = g.dep || { wood: 0, stone: 0, glow: 0 };
+    g.banner = { text: 'The beacon is built at the high point', sub: `Deposited so far: ${d.wood}/30 wood · ${d.stone}/20 stone · ${d.glow}/3 glowshards — press E there`, until: g.time + 3 };
+    return false;
+  }
   if (!canAfford(g, recipe) || alreadyOwned(g, recipe)) { g.audio.hurt(); return false; }
   for (const [item, n] of Object.entries(recipe.cost)) g.inv[item] -= n;
   g.stats.crafted += 1;
@@ -171,6 +179,11 @@ export function drawCraftPanel(g, ctx) {
     ctx.textAlign = 'right';
     ctx.font = 'bold 15px Georgia, serif';
     if (owned) { ctx.fillStyle = '#4c7a3f'; ctx.fillText('EQUIPPED', px + pw - 34, ry + 32); }
+    else if (r.kind === 'site') {
+      const d = g.dep || { wood: 0, stone: 0, glow: 0 };
+      ctx.fillStyle = '#7a5a1e';
+      ctx.fillText(`DEPOSITED ${d.wood}/30 · ${d.stone}/20 · ${d.glow}/3`, px + pw - 34, ry + 32);
+    }
     else {
       ctx.fillStyle = afford ? '#4c7a3f' : '#b03a2a';
       ctx.fillText(costText(r), px + pw - 34, ry + 32);

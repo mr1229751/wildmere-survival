@@ -155,10 +155,11 @@ export function updateCreatures(g, dt) {
   g.creatures = g.creatures.filter((c) => !c.dead);
 }
 
-/** Shared wound path for swings and traps: flash, knockback, death drops. */
+/** Shared wound path for swings and traps: flash, knockback, a damage number, death drops. */
 export function hurtCreature(g, c, dmg, fromX, fromY) {
   c.hp -= dmg;
   c.flash = 1;
+  g.floaters.push({ x: c.x, y: c.y - 32, text: `-${dmg}`, color: '#ff8a6b', t: 0, life: 0.55 });
   const d = Math.hypot(c.x - fromX, c.y - fromY) || 1;
   const nx = c.x + ((c.x - fromX) / d) * 20;
   const ny = c.y + ((c.y - fromY) / d) * 20;

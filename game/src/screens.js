@@ -58,9 +58,9 @@ export function drawTitle(g, ctx) {
     ['WASD / arrows', 'move'],
     ['Space or click', 'swing your tool — 1 Axe · 2 Pick · 3 Spear'],
     ['F', 'eat the best food you carry'],
-    ['C', 'craft: campfire, torch, walls, traps, spear, the Beacon'],
+    ['C', 'craft: campfire, torch, walls, traps, spear'],
     ['B', 'build what you crafted, where the ghost glows green'],
-    ['E', 'light the Signal Beacon — at night, on the high point'],
+    ['E', 'at the high point: deposit materials into the Beacon — light it at night'],
     ['M / P', 'sound on/off · pause'],
   ];
   lines.forEach(([key, what], i) => {

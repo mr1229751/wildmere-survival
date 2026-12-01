@@ -10,7 +10,7 @@ import { createSurvival, updateSurvival } from './survival.js';
 import { createWeather, planDay, updateWeather } from './weather.js';
 import { maintainCreatures, updateCreatures } from './creatures.js';
 import { updateGathering } from './gathering.js';
-import { updateBuilding, ghostPosition, canPlace, addStructure, tryLightBeacon } from './building.js';
+import { updateBuilding, ghostPosition, canPlace, addStructure, tryLightBeacon, depositAtBeacon } from './building.js';
 import { updateCrafting, drawCraftPanel } from './crafting.js';
 import { renderWorld } from './render.js';
 import { drawHUD } from './hud.js';
@@ -47,6 +47,7 @@ function newGame(forTitle = false) {
     survival: createSurvival(),
     weather: createWeather(),
     inv: { wood: 0, stone: 0, berry: 0, rawMeat: 0, cookedMeat: 0, glow: 0 },
+    dep: { wood: 0, stone: 0, glow: 0 }, // materials banked into the Signal Beacon: only ever rises
     stored: {},
     tool: 'axe',
     hasSpear: false,
@@ -164,8 +165,8 @@ function updatePlay(dt) {
   else if (input.hit('KeyB')) {
     const first = Object.keys(g.stored).find((id) => g.stored[id] > 0);
     if (first) { g.buildType = first; g.mode = 'build'; }
-    else g.banner = { text: 'Nothing to build', sub: 'Craft a campfire, wall, trap or the beacon first (C)', until: g.time + 2.2 };
-  } else if (input.hit('KeyE')) tryLightBeacon(g);
+    else g.banner = { text: 'Nothing to build', sub: 'Craft a campfire, wall or trap first (C) — the beacon is built at the high point (E)', until: g.time + 2.2 };
+  } else if (input.hit('KeyE')) { if (!depositAtBeacon(g)) tryLightBeacon(g); }
   else if (input.hit('KeyT') && g.hasTorch) g.torchOn = !g.torchOn;
   else if (input.hit('KeyP') || input.hit('Escape')) g.mode = 'pause';
 }
