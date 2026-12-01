@@ -4,8 +4,9 @@
 // so a screenshot can never show anything the game itself cannot do. The four scenes tell
 // ONE Day-2 story and the beacon's deposited counts only ever rise through it:
 // cover 12/30 · 8/20 · 0/3 at the beach camp, the same again under the crafting panel,
-// then 27/30 · 18/20 · 2/3 banked — at the half-built beacon by dusk, and unchanged
-// through the night that follows. Progress never runs backwards.
+// then 27/30 · 18/20 · 2/3 banked through the night at that camp — and the last trip up
+// the hill: 30/30 · 20/20 · 3/3, the beacon complete and LIT, rescue on its way.
+// Progress never runs backwards.
 import { addStructure } from './building.js';
 import { addCreature } from './creatures.js';
 import { darknessAt } from './survival.js';
@@ -44,17 +45,20 @@ function frameOn(g, x, y) {
 }
 
 /**
- * The beach camp on the island's south shore, shared by the cover and night scenes:
- * fire, wall and trap within sight of the sand and the sea. Returns the camp anchor.
+ * The beach camp in the grove on the island's south shore, shared by the cover, craft
+ * and night scenes: fire, wall and trap in one tight cluster the survivor can defend,
+ * two trees felled to clear it — the stumps stay as part of the camp. The grove stays
+ * standing on every other side, so the camp sits IN the world, not on an empty lawn.
+ * Returns the camp anchor.
  */
 function stageCamp(g) {
-  const px = 1640;
-  const py = 2130;
-  addStructure(g, 'campfire', px + 70, py - 30);
-  addStructure(g, 'wall', px + 150, py + 60);
-  addStructure(g, 'trap', px - 90, py + 80);
-  fellTreeNear(g, px - 170, py - 60);
-  fellTreeNear(g, px + 260, py + 130);
+  const px = 1800;
+  const py = 2020;
+  addStructure(g, 'campfire', px + 25, py - 55);
+  addStructure(g, 'wall', px + 117, py + 13);
+  addStructure(g, 'trap', px - 55, py + 33);
+  fellTreeNear(g, px - 70, py - 35); // the gather tree, just west of the survivor
+  fellTreeNear(g, px + 16, py + 37); // felled to clear the camp's south ground
   return { px, py };
 }
 
@@ -70,35 +74,33 @@ function stageCover(g) {
   g.stats = { gathered: 44, crafted: 3, fought: 1 };
   const { px, py } = stageCamp(g);
   // A boar comes down the shore in the open, already lining up its charge — threat on screen.
-  const boar = addCreature(g, 'boar', px + 235, py - 55);
+  const boar = addCreature(g, 'boar', px + 250, py - 30);
   boar.dirX = -1;
   boar.state = 'aim';
+  // A second boar grazes the far shore at the frame's right edge: the island is alive.
+  addCreature(g, 'boar', px + 480, py + 120);
   // The moment of the gather: a felled tree behind, its wood still in the air, the "+1" rising.
-  g.pickups.push({ x: px - 96, y: py - 16, vx: 0, vy: 0, item: 'wood', t: 0, delay: 99 });
-  g.floaters.push({ x: px - 118, y: py - 64, text: '+1 Wood', color: '#ffe9a8', t: 0.2, life: 0.9 });
-  g.player.faceX = 0.8;
-  g.player.faceY = -0.2;
+  g.pickups.push({ x: px - 42, y: py - 48, vx: 0, vy: 0, item: 'wood', t: 0, delay: 99 });
+  g.floaters.push({ x: px - 60, y: py - 80, text: '+1 Wood', color: '#ffe9a8', t: 0.2, life: 0.9 });
+  g.player.faceX = -0.9;
+  g.player.faceY = 0.15;
   g.player.swingT = 0.7;
-  frameOn(g, px - 120, py - 30);
+  frameOn(g, px - 30, py - 30);
   g.banner = null;
 }
 
-/** 2-craft: dusk, the crafting panel open over the camp — wolf eyes shine in the darkened
- * margins behind it, the Spear row is selected: crafting as an answer to a danger. */
+/** 2-craft: the same midday moment, the crafting panel open over the camp in full
+ * daylight — the Spear row is selected: crafting as the answer to the boar outside. */
 function stageCraft(g) {
   stageCover(g);
   g.mode = 'craft';
   g.craftSel = 4; // the Spear row is highlighted: the next thing this survivor needs
   g.inv = { wood: 24, stone: 14, berry: 3, rawMeat: 1, cookedMeat: 1, glow: 2 };
   g.player.swingT = 0;
-  setClock(g, 2, 138); // dusk: the world behind the panel darkens, and the eyes come out
-  const e1 = addCreature(g, 'wolf', 1110, 1920); // left margin of the frame
-  e1.dirX = 1;
-  const e2 = addCreature(g, 'wolf', 2070, 1860); // right margin of the frame
-  e2.dirX = -1;
 }
 
-/** 3-night: the second night at the same camp — firelight, a torch, wolves, and one still coming. */
+/** 3-night: the second night at the same camp — firelight and torchlight merged into one
+ * generous pool, two wolves readable at its edge, and one still coming. */
 function stageNight(g) {
   g.structures = [];
   g.creatures = [];
@@ -106,47 +108,58 @@ function stageNight(g) {
   setClock(g, 2, 182);
   setNeeds(g, 92, 52, 30);
   g.inv = { wood: 5, stone: 3, berry: 2, rawMeat: 0, cookedMeat: 2, glow: 1 };
-  g.dep = { wood: 27, stone: 18, glow: 2 }; // exactly what the dusk deposit left banked
+  g.dep = { wood: 27, stone: 18, glow: 2 }; // banked since the cover scene, only risen
   g.hasTorch = true;
   g.torchOn = true;
   g.hasSpear = true;
   g.tool = 'spear';
   g.stats = { gathered: 101, crafted: 7, fought: 4 };
   const { px, py } = stageCamp(g);
-  // One wolf sits exactly ON the campfire's light boundary, nose turned away — the fire
-  // holds it there, and the frame proves the rule. A second waits farther out in the
-  // dark, eyes and rim-lit back only. A third is still off-screen to the north-west —
-  // the red threat arrow speaks for it.
-  const w1 = addCreature(g, 'wolf', px + 70 + 196, py - 30 - 48);
+  // The survivor stands close beside the fire, torch lit, so the two lights merge into
+  // one wide pool the frame can live in. One wolf sits ON the light's boundary, nose
+  // turned away — the fire holds it there, and the frame proves the rule. A second
+  // waits farther out in the feather of the light, eyes and rim-lit back readable.
+  // A third is still off-screen to the north — the red threat arrow speaks for it.
+  const w1 = addCreature(g, 'wolf', px + 240, py - 115);
   w1.dirX = 1; // recoiling: facing away from the fire it will not cross
-  const w2 = addCreature(g, 'wolf', px + 70 - 330, py - 30 + 150);
+  const w2 = addCreature(g, 'wolf', px - 180, py + 10);
   w2.dirX = 1;
-  addCreature(g, 'wolf', px - 430, py - 620);
+  addCreature(g, 'wolf', px - 650, py - 520);
   g.player.faceX = 0.85;
   g.player.faceY = -0.3;
-  frameOn(g, px + 20, py + 6);
+  frameOn(g, px - 5, py - 10);
   g.banner = null;
 }
 
-/** 4-beacon: dusk of day 2 at the high point — the beacon half-built, the survivor depositing. */
+/** 4-beacon: night of day 2 at the high point — the beacon COMPLETE and LIT in live
+ * play: the deposit full, the beam up, the survivor standing beside the fire they
+ * built, and a wolf's eyes watching from the dark beyond the light. No end screen:
+ * this is the game itself, at the moment it is won. */
 function stageBeacon(g) {
   g.structures = [];
   g.creatures = [];
   g.mode = 'play';
-  setClock(g, 2, 138);
-  setNeeds(g, 95, 58, 88);
+  setClock(g, 2, 182);
+  setNeeds(g, 95, 58, 64);
   g.inv = { wood: 3, stone: 2, berry: 1, rawMeat: 0, cookedMeat: 1, glow: 1 };
-  g.dep = { wood: 27, stone: 18, glow: 2 };
-  g.stats = { gathered: 96, crafted: 6, fought: 3 };
+  g.dep = { wood: 30, stone: 20, glow: 3 }; // the full deposit: nothing left to haul
+  g.hasTorch = true;
+  g.torchOn = true;
+  g.hasSpear = true;
+  g.tool = 'spear';
+  g.stats = { gathered: 128, crafted: 8, fought: 5 };
   const beacon = addStructure(g, 'beacon', g.world.beacon.x, g.world.beacon.y);
-  beacon.dep = g.dep; // the renderer draws the construction from what has been deposited
-  // Danger shares the frame: a wolf works the shore east of the point, still off-screen —
-  // the red threat arrow at the frame's edge says the building is not done in safety.
-  addCreature(g, 'wolf', g.world.beacon.x + 700, g.world.beacon.y + 120);
-  g.player.faceX = 0.75;
-  g.player.faceY = -0.65;
-  frameOn(g, g.world.beacon.x - 78, g.world.beacon.y + 58);
-  g.banner = null;
+  beacon.dep = g.dep; // full: the renderer draws the finished tripod, not the scaffold
+  beacon.lit = true; // burning — shot mode renders a still frame, so no victory flip
+  beacon.litT = 0;
+  // Danger shares the frame: a wolf watches from the shore east of the point, beyond
+  // the beacon's light — two amber eyes and a rim-lit back in the dark.
+  const wolf = addCreature(g, 'wolf', g.world.beacon.x + 340, g.world.beacon.y + 100);
+  wolf.dirX = -1; // facing the beacon — and the survivor beside it
+  g.player.faceX = 0.8;
+  g.player.faceY = -0.6;
+  frameOn(g, g.world.beacon.x - 50, g.world.beacon.y + 40);
+  g.banner = { text: 'THE BEACON BURNS!', sub: 'Hold on — the ships have seen you…', until: 1e9 };
 }
 
 export function stageShot(name, g) {

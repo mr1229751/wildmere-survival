@@ -689,14 +689,14 @@ function drawLighting(g, ctx) {
     if (s.type === 'campfire') {
       // Two passes: a bright heart and a wide, weak feather, so the light's edge breathes
       // instead of ending in a hard circle.
-      hole(s.x - cam.x, s.y - cam.y, 305 + Math.sin(t * 9 + s.seed) * 10, 0.42);
-      hole(s.x - cam.x, s.y - cam.y, 198 + Math.sin(t * 9 + s.seed) * 8, 0.88);
+      hole(s.x - cam.x, s.y - cam.y, 335 + Math.sin(t * 9 + s.seed) * 10, 0.42);
+      hole(s.x - cam.x, s.y - cam.y, 218 + Math.sin(t * 9 + s.seed) * 8, 0.88);
     }
     if (s.type === 'beacon' && s.lit) hole(s.x - cam.x, s.y - cam.y, 350, 0.97);
   }
   if (g.hasTorch && g.torchOn) {
-    hole(g.player.x - cam.x, g.player.y - cam.y, 215, 0.35);
-    hole(g.player.x - cam.x, g.player.y - cam.y, 142, 0.82);
+    hole(g.player.x - cam.x, g.player.y - cam.y, 230, 0.35);
+    hole(g.player.x - cam.x, g.player.y - cam.y, 152, 0.82);
   }
   hole(g.player.x - cam.x, g.player.y - cam.y, 56, 0.35); // you can always just see yourself
   lc.globalCompositeOperation = 'source-over';
